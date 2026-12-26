@@ -29,7 +29,8 @@
 #define PIN_MISO 19
 #define PIN_MOSI 23
 #define PIN_CSN   5
-#define PIN_GDO0  2
+#define PIN_GDO0  4      // GDO0 auf GPIO4 (GPIO2 bleibt frei fuer die LED)
+#define PIN_LED   2      // Onboard-LED vieler WROOM-Boards; blinkt beim Senden
 
 #define N_WHEELS 4
 const char *WHEEL_NAME[N_WHEELS] =
@@ -140,11 +141,13 @@ void buildFrame(const Wheel &w) {
 }
 
 void sendAllWheels() {
+  digitalWrite(PIN_LED, HIGH);          // LED an waehrend des Sendens
   for (int i = 0; i < N_WHEELS; i++) {
     buildFrame(wheels[i]);
     ELECHOUSE_cc1101.SendData(frame, FRAME_BYTES);
     delay(5);
   }
+  digitalWrite(PIN_LED, LOW);           // LED aus
 }
 
 // ---- CC1101 ----------------------------------------------------------------
@@ -315,6 +318,8 @@ void setupOTA() {
 void setup() {
   Serial.begin(115200);
   delay(200);
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, LOW);
   loadConfig();
   initRadio();
   if (ELECHOUSE_cc1101.getCC1101()) Serial.println(F("CC1101 erkannt"));

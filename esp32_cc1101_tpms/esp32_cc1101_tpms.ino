@@ -11,7 +11,7 @@
  * Board: "ESP32 Dev Module" (esp32 by Espressif).
  *
  * Verdrahtung (ESP32 VSPI):
- *   GPIO18->SCK  GPIO19->SO(MISO)  GPIO23->SI(MOSI)  GPIO5->CSN  GPIO2->GDO0
+ *   GPIO18->SCK  GPIO19->SO(MISO)  GPIO23->SI(MOSI)  GPIO5->CSN  GPIO4->GDO0
  *   3V3->VCC  GND->GND  ANT = 17,3 cm Draht
  *
  * WICHTIG: Vor dem Einsatz am Auto per RTL-SDR gegenpruefen
@@ -28,7 +28,7 @@
 #define PIN_MISO 19
 #define PIN_MOSI 23
 #define PIN_CSN   5
-#define PIN_GDO0  2
+#define PIN_GDO0  4
 
 // ---- Sensoren: 24-bit ID, Druck [kPa], Temp [C], Flags ---------------------
 struct Wheel { uint32_t id; uint16_t p_kpa; int8_t t_c; uint8_t flags; };
