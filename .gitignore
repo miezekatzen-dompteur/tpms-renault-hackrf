@@ -1,0 +1,5 @@
+*.cs8
+__pycache__/
+*.pyc
+.idea/
+venv/
