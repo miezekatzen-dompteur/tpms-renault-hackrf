@@ -43,7 +43,7 @@ uint8_t  g_flags    = 0x30;
 uint32_t g_interval = 1000;          // ms zwischen zwei Sendezyklen
 String   g_ssid     = "";
 String   g_pass     = "";
-bool     g_invert   = false;         // Chip-Polaritaet invertieren (CC1101 vs HackRF)
+bool     g_invert   = true;          // CC1101 kippt die FSK-Richtung -> Standard EIN
 
 // Defaults (wie bisher eingestellt)
 const uint32_t DEF_ID[N_WHEELS] = {0xb1c2e9, 0xb1c3b1, 0xb1c2c6, 0xb1c3b5};
@@ -61,7 +61,7 @@ void setDefaults() {
   for (int i = 0; i < N_WHEELS; i++) {
     wheels[i].id = DEF_ID[i]; wheels[i].p_kpa = 240; wheels[i].t_c = 15;
   }
-  g_flags = 0x30; g_interval = 1000; g_invert = false;
+  g_flags = 0x30; g_interval = 1000; g_invert = true;
 }
 
 void loadConfig() {
