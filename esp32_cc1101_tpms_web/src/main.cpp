@@ -43,6 +43,7 @@ uint8_t  g_flags    = 0x30;
 uint32_t g_interval = 1000;          // ms zwischen zwei Sendezyklen
 String   g_ssid     = "";
 String   g_pass     = "";
+bool     g_invert   = false;         // Chip-Polaritaet invertieren (CC1101 vs HackRF)
 
 // Defaults (wie bisher eingestellt)
 const uint32_t DEF_ID[N_WHEELS] = {0xb1c2e9, 0xb1c3b1, 0xb1c2c6, 0xb1c3b5};
@@ -60,7 +61,7 @@ void setDefaults() {
   for (int i = 0; i < N_WHEELS; i++) {
     wheels[i].id = DEF_ID[i]; wheels[i].p_kpa = 240; wheels[i].t_c = 15;
   }
-  g_flags = 0x30; g_interval = 1000;
+  g_flags = 0x30; g_interval = 1000; g_invert = false;
 }
 
 void loadConfig() {
@@ -73,6 +74,7 @@ void loadConfig() {
   }
   g_flags    = prefs.getUChar("flags", g_flags);
   g_interval = prefs.getUInt("interval", g_interval);
+  g_invert   = prefs.getBool("inv", g_invert);
   g_ssid     = prefs.getString("ssid", "");
   g_pass     = prefs.getString("pass", "");
   prefs.end();
@@ -87,6 +89,7 @@ void saveConfig() {
   }
   prefs.putUChar("flags", g_flags);
   prefs.putUInt("interval", g_interval);
+  prefs.putBool("inv", g_invert);
   prefs.putString("ssid", g_ssid);
   prefs.putString("pass", g_pass);
   prefs.end();
@@ -138,6 +141,8 @@ void buildFrame(const Wheel &w) {
     for (int b = 0; b < 8; b++) v = (v << 1) | (chips[i * 8 + b] ? 1 : 0);
     frame[i] = v;
   }
+  if (g_invert)
+    for (int i = 0; i < FRAME_BYTES; i++) frame[i] ^= 0xFF;   // alle Chips kippen
 }
 
 void sendAllWheels() {
@@ -238,12 +243,12 @@ void printConfig() {
   for (int i = 0; i < N_WHEELS; i++)
     Serial.printf("  %d %-14s ID=%06x  Druck=%u kPa  Temp=%d C\n",
                   i + 1, WHEEL_NAME[i], wheels[i].id, wheels[i].p_kpa, wheels[i].t_c);
-  Serial.printf("  Flags=0x%02x  Intervall=%u ms\n", g_flags, g_interval);
+  Serial.printf("  Flags=0x%02x  Intervall=%u ms  Invert=%d\n", g_flags, g_interval, g_invert);
   Serial.printf("  WLAN='%s'  IP=%s\n", g_ssid.c_str(),
                 WiFi.isConnected() ? WiFi.localIP().toString().c_str()
                                    : WiFi.softAPIP().toString().c_str());
   Serial.println(F("Befehle: zeige | id <1-4> <hex> | druck <1-4> <kpa> | temp <1-4> <c>"));
-  Serial.println(F("         flags <hex> | intervall <ms> | wlan <ssid> <pass> | reset | neustart"));
+  Serial.println(F("         flags <hex> | intervall <ms> | invert | wlan <ssid> <pass> | reset | neustart"));
 }
 
 void handleSerial() {
@@ -272,6 +277,7 @@ void handleSerial() {
         }
         else if (cmd == "flags")     { g_flags = (uint8_t)strtoul(arg.c_str(), NULL, 0); saveConfig(); Serial.println(F("OK")); }
         else if (cmd == "intervall") { g_interval = arg.toInt(); saveConfig(); Serial.println(F("OK")); }
+        else if (cmd == "invert")    { g_invert = !g_invert; saveConfig(); Serial.printf("Invert = %d\n", g_invert); }
         else if (cmd == "wlan") {
           int sp2 = arg.indexOf(' ');
           g_ssid = sp2 < 0 ? arg : arg.substring(0, sp2);
