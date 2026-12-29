@@ -43,7 +43,7 @@ uint8_t  g_flags    = 0x30;
 uint32_t g_interval = 1000;          // ms zwischen zwei Sendezyklen
 String   g_ssid     = "";
 String   g_pass     = "";
-bool     g_invert   = true;          // CC1101 kippt die FSK-Richtung -> Standard EIN
+bool     g_invert   = false;         // Polaritaet (normal aus; war nie das Problem)
 
 // Defaults (wie bisher eingestellt)
 const uint32_t DEF_ID[N_WHEELS] = {0xb1c2e9, 0xb1c3b1, 0xb1c2c6, 0xb1c3b5};
@@ -61,7 +61,7 @@ void setDefaults() {
   for (int i = 0; i < N_WHEELS; i++) {
     wheels[i].id = DEF_ID[i]; wheels[i].p_kpa = 240; wheels[i].t_c = 15;
   }
-  g_flags = 0x30; g_interval = 1000; g_invert = true;
+  g_flags = 0x30; g_interval = 1000; g_invert = false;
 }
 
 void loadConfig() {
@@ -120,7 +120,8 @@ void buildPacket(const Wheel &w, uint8_t out[9]) {
 
 const uint8_t PREAMBLE[] = {0x55,0x55,0x55,0x55,0x55,0x55,0x56};
 #define PRE_BYTES   (sizeof(PREAMBLE))
-#define FRAME_BYTES (PRE_BYTES + 18)
+#define TAIL_BYTES  3                              // Fuellbytes: CC1101 kappt sonst das letzte (CRC-)Byte
+#define FRAME_BYTES (PRE_BYTES + 18 + TAIL_BYTES)
 uint8_t frame[FRAME_BYTES];
 
 void buildFrame(const Wheel &w) {
@@ -136,6 +137,7 @@ void buildFrame(const Wheel &w) {
       chips[c++] = bit ? 1 : 0;
       chips[c++] = bit ? 0 : 1;
     }
+  while (c < (int)(FRAME_BYTES * 8)) chips[c++] = 0;   // Fuellchips (schuetzen das CRC-Byte)
   for (int i = 0; i < FRAME_BYTES; i++) {
     uint8_t v = 0;
     for (int b = 0; b < 8; b++) v = (v << 1) | (chips[i * 8 + b] ? 1 : 0);
